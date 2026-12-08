@@ -1,0 +1,14 @@
+# Android recovery fstab for Meizu PRO 5 (m86 / Exynos 7420)
+# Real physical GPT on UFS (/sys/devices/platform/soc@0/15570000.ufs -> sda).
+# NO dynamic partitions / NO super; NO formattable/encryptable flags on /data (preserves existing filesystem).
+#
+#<src>                                                         <mnt_point>   <type>  <mnt_flags and options>                  <fs_mgr_flags>
+/dev/block/platform/soc@0/15570000.ufs/by-name/system          /system_root  ext4    ro,barrier=1                             wait
+/dev/block/platform/soc@0/15570000.ufs/by-name/custom          /vendor       ext4    ro,barrier=1                             wait
+/dev/block/platform/soc@0/15570000.ufs/by-name/cache           /cache        ext4    noatime,nosuid,nodev,barrier=1           wait,check
+/dev/block/platform/soc@0/15570000.ufs/by-name/userdata        /data         ext4    noatime,nosuid,nodev,barrier=1           wait,check
+/dev/block/platform/soc@0/15570000.ufs/by-name/userdata        /data         f2fs    noatime,nosuid,nodev,inline_xattr        wait,check
+/dev/block/platform/soc@0/15570000.ufs/by-name/efs             /efs          ext4    noatime,nosuid,nodev,barrier=1           wait,check
+/dev/block/platform/soc@0/15570000.ufs/by-name/misc            /misc         emmc    defaults                                 defaults
+/dev/block/platform/soc@0/15570000.ufs/by-name/bootimg         /boot         emmc    defaults                                 defaults
+/dev/block/platform/soc@0/15570000.ufs/by-name/recovery        /recovery     emmc    defaults                                 defaults

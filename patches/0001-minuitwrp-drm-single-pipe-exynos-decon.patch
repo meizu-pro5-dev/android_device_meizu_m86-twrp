@@ -1,0 +1,183 @@
+diff --git a/minuitwrp/graphics_drm.cpp b/minuitwrp/graphics_drm.cpp
+index 99ebd28..aeaa15b 100644
+--- a/minuitwrp/graphics_drm.cpp
++++ b/minuitwrp/graphics_drm.cpp
+@@ -71,7 +71,7 @@ struct drm_surface {
+ 
+ #define NUM_MAIN 1
+ #define NUM_PLANES 4
+-#define DEFAULT_NUM_LMS 2
++#define DEFAULT_NUM_LMS 1
+ 
+ struct Crtc {
+   drmModeObjectProperties *props;
+@@ -200,11 +200,12 @@ static int find_plane_prop_id(uint32_t obj_id, const char *prop_name,
+ 
+   for (i = 0; i < NUM_PLANES; ++i) {
+     obj = &plane_res[i];
+-    if (!obj || obj->plane->plane_id != obj_id)
++    if (!obj || !obj->plane || !obj->props || !obj->props_info ||
++        obj->plane->plane_id != obj_id)
+       continue;
+     prop_count = (int)obj->props->count_props;
+     for (j = 0; j < prop_count; ++j)
+-      if (!strcmp(obj->props_info[j]->name, prop_name))
++      if (obj->props_info[j] && !strcmp(obj->props_info[j]->name, prop_name))
+        return obj->props_info[j]->prop_id;
+     break;
+   }
+@@ -250,12 +251,14 @@ static int atomic_populate_plane(int plane, drmModeAtomicReqPtr atomic_req) {
+   src_x = (width/number_of_lms) * plane;
+   crtc_x = (width/number_of_lms) * plane;
+ 
+-  /* populate z-order property required for 4 layer mixer */
+-  if (number_of_lms == 4)
+-    zpos = plane >> 1;
++  /* populate z-order property only for multi-layer-mixer topologies */
++  if (number_of_lms > 1) {
++    if (number_of_lms == 4)
++      zpos = plane >> 1;
+ 
+-  atomic_add_prop_to_plane(plane_res, atomic_req,
+-                           plane_res[plane].plane->plane_id, "zpos", zpos);
++    atomic_add_prop_to_plane(plane_res, atomic_req,
++                             plane_res[plane].plane->plane_id, "zpos", zpos);
++  }
+ 
+   if (atomic_add_prop_to_plane(plane_res, atomic_req,
+                                plane_res[plane].plane->plane_id, "FB_ID",
+@@ -648,16 +651,27 @@ static void disable_non_main_crtcs(int fd,
+   drmModeAtomicReqPtr atomic_req = drmModeAtomicAlloc();
+   for (int i = 0; i < resources->count_connectors; i++) {
+     drmModeConnector* connector = drmModeGetConnector(fd, resources->connectors[i]);
++    if (!connector)
++      continue;
+     drmModeCrtc* crtc = find_crtc_for_connector(fd, resources, connector);
++    drmModeFreeConnector(connector);
++    if (!crtc)
++      continue;
+     if (crtc->crtc_id != main_crtc->crtc_id) {
+       // Switching to atomic commit. Given only crtc, we can only set ACTIVE = 0
+       // to disable any Nonmain CRTCs
+       find_prop_id(&crtc_res, crtc, Crtc, crtc->crtc_id, "ACTIVE", prop_id);
+-      if (prop_id == 0)
++      if (prop_id == 0) {
++        drmModeFreeCrtc(crtc);
++        drmModeAtomicFree(atomic_req);
+         return;
++      }
+ 
+-      if (drmModeAtomicAddProperty(atomic_req, main_monitor_crtc->crtc_id, prop_id, 0) < 0)
++      if (drmModeAtomicAddProperty(atomic_req, main_monitor_crtc->crtc_id, prop_id, 0) < 0) {
++        drmModeFreeCrtc(crtc);
++        drmModeAtomicFree(atomic_req);
+         return;
++      }
+ 
+     }
+     drmModeFreeCrtc(crtc);
+@@ -701,6 +715,29 @@ static void update_plane_fb() {
+ 
+ }
+ 
++static int get_plane_type(int fd, uint32_t plane_id) {
++  int plane_type = -1;
++  drmModeObjectProperties *props = drmModeObjectGetProperties(
++      fd, plane_id, DRM_MODE_OBJECT_PLANE);
++  if (!props)
++    return plane_type;
++
++  for (uint32_t j = 0; j < props->count_props; ++j) {
++    drmModePropertyRes *prop = drmModeGetProperty(fd, props->props[j]);
++    if (!prop)
++      continue;
++    if (!strcmp(prop->name, "type")) {
++      plane_type = static_cast<int>(props->prop_values[j]);
++      drmModeFreeProperty(prop);
++      break;
++    }
++    drmModeFreeProperty(prop);
++  }
++
++  drmModeFreeObjectProperties(props);
++  return plane_type;
++}
++
+ static GRSurface* drm_init(minui_backend* backend __unused) {
+   drmModeRes* res = nullptr;
+ 
+@@ -762,6 +799,14 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+     return nullptr;
+   }
+ 
++  uint32_t crtc_mask = 0;
++  for (int i = 0; i < res->count_crtcs; i++) {
++    if (res->crtcs[i] == main_monitor_crtc->crtc_id) {
++      crtc_mask = 1U << i;
++      break;
++    }
++  }
++
+   disable_non_main_crtcs(drm_fd, res, main_monitor_crtc);
+ 
+   main_monitor_crtc->mode = main_monitor_connector->modes[selected_mode];
+@@ -860,12 +905,54 @@ static GRSurface* drm_init(minui_backend* backend __unused) {
+     }
+   }
+ 
+-  /* Set plane resources */
+-  for(uint32_t i = 0; i < number_of_lms; ++i) {
+-    plane_res[i].plane = drmModeGetPlane(drm_fd, plane_options->planes[i]);
+-    if (!plane_res[i].plane)
+-      return NULL;
++  if (number_of_lms > NUM_PLANES)
++    number_of_lms = NUM_PLANES;
++  if (plane_options->count_planes < number_of_lms)
++    return NULL;
++
++  /* Set plane resources: prefer PRIMARY planes compatible with main_monitor_crtc */
++  uint32_t selected_planes = 0;
++  uint32_t selected_ids[NUM_PLANES] = {};
++  for (int pass = 0; pass < 3 && selected_planes < number_of_lms; ++pass) {
++    for (uint32_t i = 0; i < plane_options->count_planes && selected_planes < number_of_lms; ++i) {
++      uint32_t pid = plane_options->planes[i];
++      bool already_selected = false;
++      for (uint32_t k = 0; k < selected_planes; ++k) {
++        if (selected_ids[k] == pid) {
++          already_selected = true;
++          break;
++        }
++      }
++      if (already_selected)
++        continue;
++
++      drmModePlane *p = drmModeGetPlane(drm_fd, pid);
++      if (!p)
++        continue;
++
++      bool crtc_ok = (crtc_mask == 0) || ((p->possible_crtcs & crtc_mask) != 0);
++      int ptype = (pass < 2) ? get_plane_type(drm_fd, pid) : -1;
++      bool match = false;
++      if (pass == 0)
++        match = crtc_ok && (ptype == DRM_PLANE_TYPE_PRIMARY);
++      else if (pass == 1)
++        match = crtc_ok && (ptype != DRM_PLANE_TYPE_CURSOR);
++      else
++        match = true;
++
++      if (match) {
++        printf("selected drm plane_id=%u (type=%d, possible_crtcs=0x%x) for crtc_id=%u\n",
++               pid, ptype, p->possible_crtcs, main_monitor_crtc->crtc_id);
++        plane_res[selected_planes].plane = p;
++        selected_ids[selected_planes] = pid;
++        selected_planes++;
++      } else {
++        drmModeFreePlane(p);
++      }
++    }
+   }
++  if (selected_planes < number_of_lms)
++    return NULL;
+ 
+   for (uint32_t i = 0; i < number_of_lms; ++i) {
+     struct Plane *obj = &plane_res[i];

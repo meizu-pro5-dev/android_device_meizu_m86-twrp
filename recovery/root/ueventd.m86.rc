@@ -1,0 +1,35 @@
+#
+# Copyright (C) 2026 Meizu PRO 5 Mainline Project
+# SPDX-License-Identifier: Apache-2.0
+#
+# Recovery ueventd rules for Meizu PRO 5 (m86 / Exynos 7420)
+#
+
+# Display DRM/KMS (card0 = exynos-drm DECON7 DSI-1; card1 = panfrost GPU)
+/dev/dri/card*                                                0660   system     graphics
+/dev/dri/renderD*                                             0666   system     graphics
+
+# Input devices (drv260x:haptics, fpc1155-mback, Meizu PRO 5 ST FTS, headset, gpio-keys)
+/dev/input/*                                                  0660   root       input
+
+# Storage block devices (UFS 15570000.ufs, MicroSD 15560000.mmc, USB-OTG)
+/dev/block/platform/soc@0/15570000.ufs/by-name/*              0660   root       system
+/dev/block/sda*                                               0660   root       system
+/dev/block/mmcblk0*                                           0660   root       system
+/dev/block/sdd*                                               0660   root       system
+
+# Backlight (DECON7 DSI-1 panel: /sys/class/backlight/m86-panel, max=255)
+/sys/class/backlight/m86-panel        brightness              0664   system     system
+/sys/class/backlight/m86-panel        max_brightness          0444   system     system
+
+# Battery fuel gauge (TI BQ27532)
+/sys/class/power_supply/m86-bq27532   capacity                0444   system     system
+/sys/class/power_supply/m86-bq27532   status                  0444   system     system
+/sys/class/power_supply/m86-bq27532   temp                    0444   system     system
+
+# Notification LED
+/sys/class/leds/m86:white:breath      brightness              0664   system     system
+
+# USB FunctionFS endpoints
+/dev/usb-ffs/adb/*                                            0660   shell      shell
+/dev/usb-ffs/mtp/*                                            0660   mtp        mtp
