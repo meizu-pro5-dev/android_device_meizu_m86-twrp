@@ -25,6 +25,7 @@ on init
 
 on fs
     wait /dev/block/platform/soc@0/15570000.ufs/by-name/system 5
+    wait /dev/block/platform/soc@0/15570000.ufs/by-name/private 5
     symlink /dev/block/platform/soc@0/15570000.ufs /dev/block/platform/15570000.ufs
     symlink /dev/block/platform/soc@0/15570000.ufs/by-name /dev/block/by-name
 
@@ -37,6 +38,7 @@ on fs
     write /config/usb_gadget/g1/idProduct 0x0c02
     mkdir /config/usb_gadget/g1/strings/0x409 0770
     write /config/usb_gadget/g1/strings/0x409/serialnumber "m86-twrp"
+    exec_start m86_serial_setup
     write /config/usb_gadget/g1/strings/0x409/serialnumber ${ro.serialno}
     write /config/usb_gadget/g1/strings/0x409/manufacturer "Meizu"
     write /config/usb_gadget/g1/strings/0x409/manufacturer ${ro.product.manufacturer}
@@ -109,3 +111,10 @@ on property:sys.usb.ffs.ready=1 && property:sys.usb.config=mtp,adb && property:s
     symlink /config/usb_gadget/g1/functions/ffs.adb /config/usb_gadget/g1/configs/b.1/f2
     write /config/usb_gadget/g1/UDC ${sys.usb.controller}
     setprop sys.usb.state ${sys.usb.config}
+
+service m86_serial_setup /sbin/sh /system/bin/m86-serial.sh
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0

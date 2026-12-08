@@ -94,6 +94,7 @@ TW_INCLUDE_REPACKTOOLS := true
 TW_INCLUDE_RESETPROP := true
 TW_INCLUDE_LIBRESETPROP := true
 TW_INCLUDE_NTFS_3G := true
+TW_USE_SERIALNO_PROPERTY_FOR_DEVICE_ID := true
 
 # Display: Native DRM/KMS (DECON7 exynos-drm on /dev/dri/card0, DSI-1 1080x1920)
 # Kernel has # CONFIG_DRM_FBDEV_EMULATION is not set; DRM backend is mandatory.
