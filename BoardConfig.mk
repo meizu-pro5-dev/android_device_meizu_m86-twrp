@@ -95,6 +95,13 @@ TW_INCLUDE_RESETPROP := true
 TW_INCLUDE_LIBRESETPROP := true
 TW_INCLUDE_NTFS_3G := true
 TW_USE_SERIALNO_PROPERTY_FOR_DEVICE_ID := true
+# Keep recovery.img comfortably inside 32 MiB /dev/sda27 with the 19.45 MiB
+# Android 17 kernel (ftrace/BPF enabled): drop nano/terminfo (12 MiB raw),
+# bash (/sbin/sh mksh is present), and dynamic-partition lp* tools (GPT-only).
+TW_EXCLUDE_NANO := true
+TW_EXCLUDE_BASH := true
+TW_EXCLUDE_LPDUMP := true
+TW_EXCLUDE_LPTOOLS := true
 
 # Display: Native DRM/KMS (DECON7 exynos-drm on /dev/dri/card0, DSI-1 1080x1920)
 # Kernel has # CONFIG_DRM_FBDEV_EMULATION is not set; DRM backend is mandatory.
