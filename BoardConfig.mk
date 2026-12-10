@@ -86,6 +86,11 @@ PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
 # Recovery / TWRP Core
 BOARD_HAS_LARGE_FILESYSTEM := true
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
+# Do not re-parse /vendor/etc/fstab.m86 over recovery.fstab: Android 17's vendor
+# fstab maps sda43 (by-name/cache) to /metadata with formattable (which would
+# inject a duplicate unwarned "Metadata" wipe entry alongside /cache) and would
+# overwrite recovery.fstab's dual ext4/f2fs /data entry without twrp.flags.
+TW_SKIP_ADDITIONAL_FSTAB := true
 
 TW_THEME := portrait_hdpi
 TW_EXTRA_LANGUAGES := true
