@@ -43,11 +43,10 @@ BOARD_MKBOOTIMG_ARGS := \
     --second_offset $(BOARD_SECOND_OFFSET) \
     --tags_offset $(BOARD_TAGS_OFFSET)
 
-# Kernel cmdline (note: current M86_BUILTIN_DTB Image uses built-in DTB /chosen/bootargs
-# and ignores firmware cmdline; kept here for S-Boot header completeness and future bootargs import)
+# Kernel cmdline (merged with builtin exynos7420-m86.dts /chosen/bootargs by PRO5-INITRD-r3).
+# Omit earlycon=exynos4210,0x14c30000 and console=ttySAC0,115200n8: physical UART2 is unwired
+# and disabled in DTS (&serial_2 status="disabled"); ramoops@f9480000 keeps crash logs.
 BOARD_KERNEL_CMDLINE := \
-    earlycon=exynos4210,0x14c30000 \
-    console=ttySAC0,115200n8 \
     console=tty0 \
     rdinit=/init \
     maxcpus=8 \
@@ -66,8 +65,9 @@ BOARD_KERNEL_CMDLINE := \
 BOARD_RAMDISK_USE_LZMA := true
 
 # Physical GPT Partitions (UFS 15570000.ufs; NO dynamic partitions / NO super)
+#   sda26 bootimg = 25,161,728 B (24 MiB - 4 KiB safety margin, aligned with device/meizu/m86)
 BOARD_FLASH_BLOCK_SIZE := 262144
-BOARD_BOOTIMAGE_PARTITION_SIZE := 25165824
+BOARD_BOOTIMAGE_PARTITION_SIZE := 25161728
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432
 BOARD_SYSTEMIMAGE_PARTITION_SIZE := 8589934592
 BOARD_CACHEIMAGE_PARTITION_SIZE := 536870912
