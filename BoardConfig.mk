@@ -85,6 +85,7 @@ PLATFORM_VERSION_LAST_STABLE := $(PLATFORM_VERSION)
 
 # Recovery / TWRP Core
 BOARD_HAS_LARGE_FILESYSTEM := true
+RECOVERY_SDCARD_ON_DATA := true
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/system/etc/recovery.fstab
 # Do not re-parse /vendor/etc/fstab.m86 over recovery.fstab: Android 17's vendor
 # fstab maps sda43 (by-name/cache) to /metadata with formattable (which would
