@@ -1,0 +1,7 @@
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Prebuilt kernel Image (built from meizu-pro5-dev/linux branch android17-m86)
+prebuilt/Image

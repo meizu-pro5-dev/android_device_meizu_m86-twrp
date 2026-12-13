@@ -23,7 +23,7 @@ TARGET_BOOTLOADER_BOARD_NAME := m86
 TARGET_NO_BOOTLOADER := true
 
 # Kernel (prebuilt ACK 6.6.144-m86-a17 Image with CONFIG_M86_BUILTIN_DTB=y)
-# Synced into prebuilt/Image by scripts/sync-twrp-to-gcp.sh; NEVER touch /dev/sda25 (dtb).
+# Place prebuilt kernel Image at prebuilt/Image; NEVER touch /dev/sda25 (dtb).
 TARGET_KERNEL_ARCH := arm64
 TARGET_KERNEL_HEADER_ARCH := arm64
 BOARD_KERNEL_IMAGE_NAME := Image
